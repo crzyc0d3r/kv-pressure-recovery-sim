@@ -1,0 +1,2 @@
+# The simulator itself uses only the Python standard library (3.9+).
+pytest>=7.0
