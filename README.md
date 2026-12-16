@@ -1,4 +1,4 @@
-# kv-pressure-recovery-sim
+# KV cache pressure and recovery simulator
 
 A small, dependency-free simulator of what an LLM serving engine does when it
 runs out of KV cache memory — and what that does to the two delays users
@@ -30,21 +30,7 @@ requests; long first-token waits point to the opposite.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    W[workload.py<br/>Poisson arrivals · shared prefix<br/>true vs declared output length] --> Q[FIFO queue]
-    Q -->|admit: blocks + concurrency| R[running set]
-    R -->|1 token / step| T[token timeline<br/>TTFT · mid-stream gaps]
-    R -->|needs a new block| P{pool.py<br/>GPU blocks free?}
-    P -->|yes| R
-    P -->|idle prefix cache| EV[evict shared prefix] --> R
-    P -->|no| REC{recovery policy}
-    REC -->|fail| X[OOM failure]
-    REC -->|preempt_recompute| Q
-    REC -->|offload| CPU[CPU swap space] -->|swap in| R
-    T --> M[metrics.py<br/>p50/p95 TTFT · p95 pause · throughput]
-    M --> S[sweep.py<br/>raise max_concurrency until<br/>an SLO breaks]
-```
+![KV cache pressure and recovery simulator · Architecture and data flow](docs/architecture.svg)
 
 Time is counted in **steps**: one step is one decode iteration in which every
 running request that has finished prefill emits one token. There is no compute
@@ -82,7 +68,7 @@ quantization, quality evaluation, or bandwidth benchmark is run.
 ## Run
 
 ```bash
-pip install -r requirements.txt      # pytest only; the simulator is standard library
+python -m pip install -r requirements.txt      # pytest only; the simulator is standard library
 python -m pytest -q
 
 python -m kvsim compare              # six policies on the same workload
